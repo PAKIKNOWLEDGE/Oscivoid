@@ -1,0 +1,27 @@
+# Rust
+/target/
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Nix
+result
+result-*
+
+# 打包产出
+*.tar.gz
+oscivoid-*/
+
+# MiCode / Compose
+.mimocode/
+.compose/
+docs/compose/

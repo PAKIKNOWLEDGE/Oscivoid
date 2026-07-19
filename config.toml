@@ -1,0 +1,45 @@
+# Oscivoid 配置文件
+
+[display]
+# 刷新间隔（毫秒），越小越流畅，但 CPU 占用越高
+tick_rate_ms = 200
+# 是否显示秒数
+show_seconds = true
+# 默认字体索引（0=ANSI Shadow, 1=Terrace）
+font_index = 0
+# 默认主题索引（0=Pink, 1=Cyberpunk, 2=Retro）
+theme_index = 0
+# 是否透明（不渲染背景，配合终端窗口透明设置使用）
+transparent = false
+
+[colors]
+# 背景色 RGB
+bg_r = 42
+bg_g = 26
+bg_b = 58
+
+# 时钟颜色 RGB
+clock_r = 255
+clock_g = 182
+clock_b = 193
+
+# 日期颜色 RGB
+date_r = 221
+date_g = 160
+date_b = 221
+
+# 进度条前景色 RGB
+progress_fg_r = 255
+progress_fg_g = 105
+progress_fg_b = 180
+
+# 装饰颜色 RGB
+deco_r = 255
+deco_g = 105
+deco_b = 180
+
+[decorations]
+# 是否显示装饰元素
+enabled = true
+# 装饰字符列表
+chars = ["✿", "❀", "✾", "✽", "🌸", "💮"]
