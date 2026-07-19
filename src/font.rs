@@ -1,5 +1,5 @@
 use figlet_rs::{FIGlet, FIGure};
-use std::path::PathBuf;
+use std::path::Path;
 
 pub struct FigletRenderer {
     fonts: Vec<FIGlet>,
@@ -7,15 +7,10 @@ pub struct FigletRenderer {
     pub current: usize,
 }
 
-fn project_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-}
-
 impl FigletRenderer {
     pub fn new() -> Self {
         let mut fonts = Vec::new();
         let mut font_names = Vec::new();
-        let root = project_root();
 
         let font_files = [
             ("ANSI Shadow.flf", "ANSI Shadow"),
@@ -23,7 +18,7 @@ impl FigletRenderer {
         ];
 
         for (file, name) in &font_files {
-            let path = root.join(file);
+            let path = Path::new(file);
             eprintln!("Trying to load: {:?}", path);
             if path.exists() {
                 match FIGlet::from_file(path.to_str().unwrap()) {

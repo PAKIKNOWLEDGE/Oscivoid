@@ -88,8 +88,7 @@ impl Default for Config {
 
 impl Config {
     pub fn load() -> Self {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let config_path = root.join("config.toml");
+        let config_path = PathBuf::from("config.toml");
 
         if config_path.exists() {
             match fs::read_to_string(&config_path) {
