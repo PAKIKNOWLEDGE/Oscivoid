@@ -1,6 +1,6 @@
 [package]
 name = "oscivoid"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [dependencies]
@@ -10,3 +10,9 @@ chrono = "0.4"
 figlet-rs = "1.0"
 toml = "0.8"
 serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "z"

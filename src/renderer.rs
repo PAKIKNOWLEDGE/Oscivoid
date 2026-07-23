@@ -1,41 +1,70 @@
 use ratatui::{
     prelude::*,
-    widgets::{Block, Borders, Gauge, Paragraph},
+    widgets::{Block, LineGauge, Paragraph},
 };
 
-use crate::app::App;
+use crate::app::{App, DisplayMode};
+use crate::config::THEMES;
 
 pub fn draw(f: &mut Frame, app: &App) {
     let area = f.area();
-    let c = &app.config.colors;
+    let theme = THEMES[app.current_theme];
 
     if !app.config.display.transparent {
-        let bg = Color::Rgb(c.bg_r, c.bg_g, c.bg_b);
-        let bg_block = Block::default().style(Style::default().bg(bg));
-        f.render_widget(bg_block, area);
+        let bg = Color::Rgb(theme.bg.0, theme.bg.1, theme.bg.2);
+        f.render_widget(Block::default().style(Style::default().bg(bg)), area);
     }
 
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Percentage(10),
-            Constraint::Percentage(50),
-            Constraint::Percentage(15),
-            Constraint::Percentage(25),
-        ])
-        .split(area);
+    match app.display_mode {
+        DisplayMode::Full => draw_full(f, app, area),
+        DisplayMode::Clock => draw_clock_only(f, app, area),
+        DisplayMode::Compact => draw_compact(f, app, area),
+    }
+}
+
+fn draw_full(f: &mut Frame, app: &App, area: Rect) {
+    let chunks = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Fill(1),
+        Constraint::Length(1),
+        Constraint::Length(3),
+        Constraint::Length(1),
+    ])
+    .split(area);
 
     draw_decorations(f, app, chunks[0]);
+    draw_date(f, app, chunks[1]);
+    draw_clock(f, app, chunks[3]);
+    draw_progress(f, app, chunks[5]);
+}
+
+fn draw_clock_only(f: &mut Frame, app: &App, area: Rect) {
+    let chunks = Layout::vertical([
+        Constraint::Fill(1),
+        Constraint::Length(10),
+        Constraint::Fill(1),
+    ])
+    .split(area);
+
     draw_clock(f, app, chunks[1]);
+}
 
-    let date_color = Color::Rgb(c.date_r, c.date_g, c.date_b);
-    let date_style = Style::default().fg(date_color);
-    let date_para = Paragraph::new(app.clock.date_str.clone())
-        .style(date_style)
-        .alignment(Alignment::Center);
-    f.render_widget(date_para, chunks[2]);
+fn draw_compact(f: &mut Frame, app: &App, area: Rect) {
+    let chunks = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Fill(1),
+        Constraint::Length(1),
+        Constraint::Length(3),
+        Constraint::Length(1),
+    ])
+    .split(area);
 
-    draw_progress_bars(f, app, chunks[3]);
+    draw_date(f, app, chunks[0]);
+    draw_clock(f, app, chunks[2]);
+    draw_progress(f, app, chunks[4]);
 }
 
 fn draw_decorations(f: &mut Frame, app: &App, area: Rect) {
@@ -43,66 +72,81 @@ fn draw_decorations(f: &mut Frame, app: &App, area: Rect) {
         return;
     }
 
-    let c = &app.config.colors;
-    let width = area.width as usize;
-    let mut deco_line = String::new();
-    let chars = &app.config.decorations.chars;
+    let theme = THEMES[app.current_theme];
+    let deco_chars = ['━', '┅', '╌', '░', '▒', '▓'];
 
-    for i in 0..width {
-        let idx = (i + app.deco_offset) % (chars.len() * 3);
-        if idx % 3 == 0 {
-            deco_line.push_str(&chars[(i / 7) % chars.len()]);
-        } else {
-            deco_line.push(' ');
-        }
-    }
+    let line: String = (0..area.width)
+        .map(|i| {
+            let idx = (i as usize + app.deco_offset) % deco_chars.len();
+            deco_chars[idx]
+        })
+        .collect();
 
-    let style = Style::default().fg(Color::Rgb(c.deco_r, c.deco_g, c.deco_b));
-    let para = Paragraph::new(deco_line).style(style).alignment(Alignment::Center);
+    let style = Style::default().fg(Color::Rgb(theme.deco.0, theme.deco.1, theme.deco.2));
+    let para = Paragraph::new(line).style(style).alignment(Alignment::Center);
+    f.render_widget(para, area);
+}
+
+fn draw_date(f: &mut Frame, app: &App, area: Rect) {
+    let theme = THEMES[app.current_theme];
+    let style = Style::default().fg(Color::Rgb(theme.date.0, theme.date.1, theme.date.2));
+    let para = Paragraph::new(app.clock.date_str.clone())
+        .style(style)
+        .alignment(Alignment::Center);
     f.render_widget(para, area);
 }
 
 fn draw_clock(f: &mut Frame, app: &App, area: Rect) {
-    let c = &app.config.colors;
-    let clock = &app.clock;
-
-    let time_str = format!("{:02}:{:02}:{:02}", clock.hour, clock.minute, clock.second);
+    let theme = THEMES[app.current_theme];
+    let sep = if app.clock.colon_visible { ":" } else { " " };
+    let time_str = format!("{:02}{}{:02}{}{:02}", app.clock.hour, sep, app.clock.minute, sep, app.clock.second);
     let ascii_art = app.font_renderer.render_lines(&time_str);
     let font_name = app.font_renderer.current_font_name();
     let art_text = format!("{}\n\n[{}]", ascii_art.join("\n"), font_name);
 
-    let style = Style::default().fg(Color::Rgb(c.clock_r, c.clock_g, c.clock_b));
+    let style = Style::default().fg(Color::Rgb(theme.clock.0, theme.clock.1, theme.clock.2));
     let para = Paragraph::new(art_text).style(style).alignment(Alignment::Center);
     f.render_widget(para, area);
 }
 
-fn draw_progress_bars(f: &mut Frame, app: &App, area: Rect) {
-    let c = &app.config.colors;
+fn draw_progress(f: &mut Frame, app: &App, area: Rect) {
+    let theme = THEMES[app.current_theme];
 
-    let chunks = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
-        .margin(2)
+    let area = Rect {
+        x: area.x + 2,
+        y: area.y,
+        width: area.width.saturating_sub(4),
+        height: area.height,
+    };
+    let chunks = Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
         .split(area);
 
-    let fg = Color::Rgb(c.progress_fg_r, c.progress_fg_g, c.progress_fg_b);
+    let fg = Color::Rgb(theme.progress.0, theme.progress.1, theme.progress.2);
     let bg = if app.config.display.transparent {
         Color::Reset
     } else {
-        Color::Rgb(c.bg_r + 16, c.bg_g + 16, c.bg_b + 16)
+        Color::Rgb(
+            theme.bg.0.saturating_add(16),
+            theme.bg.1.saturating_add(16),
+            theme.bg.2.saturating_add(16),
+        )
     };
 
-    let day_label = format!("Day  {}%", (app.clock.day_progress * 100.0) as u32);
-    let day_gauge = Gauge::default()
-        .block(Block::default().borders(Borders::NONE).title(day_label))
-        .gauge_style(Style::default().fg(fg).bg(bg))
+    let gauge_style = Style::default().fg(fg);
+
+    let day_label = format!("Day {:.1}%", app.clock.day_progress * 100.0);
+    let day_gauge = LineGauge::default()
+        .label(day_label)
+        .filled_style(gauge_style)
+        .unfilled_style(Style::default().bg(bg))
         .ratio(app.clock.day_progress);
     f.render_widget(day_gauge, chunks[0]);
 
-    let year_label = format!("Year {}%", (app.clock.year_progress * 100.0) as u32);
-    let year_gauge = Gauge::default()
-        .block(Block::default().borders(Borders::NONE).title(year_label))
-        .gauge_style(Style::default().fg(fg).bg(bg))
+    let year_label = format!("Year {:.1}%", app.clock.year_progress * 100.0);
+    let year_gauge = LineGauge::default()
+        .label(year_label)
+        .filled_style(gauge_style)
+        .unfilled_style(Style::default().bg(bg))
         .ratio(app.clock.year_progress);
     f.render_widget(year_gauge, chunks[1]);
 }

@@ -7,6 +7,7 @@ pub struct ClockState {
     pub date_str: String,
     pub day_progress: f64,
     pub year_progress: f64,
+    pub colon_visible: bool,
 }
 
 impl ClockState {
@@ -32,6 +33,7 @@ impl ClockState {
             date_str: now.format("%A, %B %d, %Y").to_string(),
             day_progress: seconds_today / 86400.0,
             year_progress: day_of_year / days_in_year,
+            colon_visible: s % 2 == 0,
         }
     }
 }

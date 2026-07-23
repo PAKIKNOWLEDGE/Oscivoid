@@ -12,30 +12,43 @@ impl FigletRenderer {
         let mut fonts = Vec::new();
         let mut font_names = Vec::new();
 
-        let font_files = [
+        // 内嵌字体（编译进二进制，无需外部文件）
+        let embedded_fonts: [(&str, &str); 2] = [
+            (include_str!("../ANSI Shadow.flf"), "ANSI Shadow"),
+            (include_str!("../Terrace.flf"), "Terrace"),
+        ];
+
+        for (data, name) in &embedded_fonts {
+            match FIGlet::from_content(data) {
+                Ok(font) => {
+                    fonts.push(font);
+                    font_names.push(name.to_string());
+                }
+                Err(e) => eprintln!("Failed to load embedded font {}: {}", name, e),
+            }
+        }
+
+        // 尝试加载外部字体文件（覆盖/补充内嵌字体）
+        let font_files: [(&str, &str); 2] = [
             ("ANSI Shadow.flf", "ANSI Shadow"),
             ("Terrace.flf", "Terrace"),
         ];
 
         for (file, name) in &font_files {
             let path = Path::new(file);
-            eprintln!("Trying to load: {:?}", path);
-            if path.exists() {
+            if path.exists() && !font_names.contains(&name.to_string()) {
                 match FIGlet::from_file(path.to_str().unwrap()) {
                     Ok(font) => {
                         fonts.push(font);
                         font_names.push(name.to_string());
-                        eprintln!("Loaded font: {}", name);
                     }
                     Err(e) => eprintln!("Failed to load {}: {}", name, e),
                 }
-            } else {
-                eprintln!("Font file not found: {:?}", path);
             }
         }
 
         if fonts.is_empty() {
-            panic!("No FIGlet fonts found! Download .flf files to project root.");
+            panic!("No FIGlet fonts found!");
         }
 
         FigletRenderer {
